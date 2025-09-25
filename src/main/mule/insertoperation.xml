@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:validation="http://www.mulesoft.org/schema/mule/validation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="16070c88-3d84-4158-8bf6-bff8df3b5142" >
+		<http:listener-connection host="${http.listener.host}" port="${http.listener.port}" />
+	</http:listener-config>
+	<snowflake:snowflake-config name="Snowflake_Config" doc:name="Snowflake Config" doc:id="ed655853-fe3a-47a7-900f-e8df72c86bdc" >
+		<snowflake:snowflake-connection accountName="${database.snowflake.accountName}" warehouse="${database.snowflake.warehouse}" database="${database.snowflake.database}" schema="${database.snowflake.schema}" user="${database.snowflake.user}" password="${database.snowflake.password}" role="${database.snowflake.role}" />
+	</snowflake:snowflake-config>
+	<configuration-properties doc:name="Configuration properties" doc:id="e5d46f98-a83a-4259-a1af-4349dcbe81d4" file="properties\dev.yaml" />
+	<flow name="insertoperationFlow" doc:id="9772e588-fab1-4d48-b079-2ba97c630075" >
+		<http:listener doc:name="Listener" doc:id="aa14c706-3759-4ef6-a0c6-29f9cebf885b" config-ref="HTTP_Listener_config" path="${http.listener.path}"/>
+		<logger level="INFO" doc:name="Logger" doc:id="a7b801e1-3754-48f1-8d6a-6cacb466fa5d" message='#["Flow started"]'/>
+		<!-- [STUDIO:"Is number"]<validation:is-number numberType="" doc:name="Is number" doc:id="ab73e062-16fb-45f6-be65-c6c74fc11661" /> [STUDIO] -->
+		<until-successful maxRetries="5" doc:name="Until Successful" doc:id="47a804a0-732a-4224-98c6-d47ade0da0fd" millisBetweenRetries="6000">
+			<snowflake:insert doc:name="Insert" doc:id="5273c8be-bbce-49ff-be64-84953eb986e5" config-ref="Snowflake_Config">
+			<snowflake:sql><![CDATA[INSERT INTO employees (EmpID, FirstName, LastName, Salary)
+Values(:EmpID, :FirstName, :LastName, :Salary)]]></snowflake:sql>
+			<snowflake:input-parameters><![CDATA[#[{
+	"EmpID":payload.EmpID,
+	"FirstName":payload.FirstName,
+	"LastName":payload.LastName,
+	"Salary":payload.Salary
+}]]]></snowflake:input-parameters>
+		</snowflake:insert>
+		</until-successful>
+		<ee:transform doc:name="Transform Message" doc:id="d585a95d-e7d2-4e9c-9ed2-9e4468c8d257">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"Message": "Data inserted"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+</mule>
