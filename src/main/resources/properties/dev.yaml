@@ -1,0 +1,17 @@
+http:
+  listener:
+    host: "localhost"
+    port: "8088"
+    path: "/insert"
+    
+    
+#Snowflake connector config details
+database:
+  snowflake:
+    accountName: "wc27599.central-india.azure"
+    warehouse: "COMPUTE_WH"
+    database: "employee_db"
+    schema: "employeedetails"
+    user: "Yathish"
+    password: "Yathish@123456"
+    role: "ACCOUNTADMIN"
